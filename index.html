@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RHive — Sistema de Gestão</title>
+<style>
+  :root {
+    --navy: #1a2740;
+    --navy-dark: #111c2e;
+    --navy-light: #243352;
+    --gold: #d4a017;
+    --gold-light: #f0c040;
+    --gold-pale: #fdf3d7;
+    --gold-border: #e8c050;
+    --white: #ffffff;
+    --gray-50: #f8f7f4;
+    --gray-100: #eeecea;
+    --gray-200: #d8d6d2;
+    --gray-400: #9a9894;
+    --gray-600: #5f5e5a;
+    --gray-900: #1a1917;
+    --green: #1d9e75;
+    --green-bg: #e1f5ee;
+    --red: #d85a30;
+    --red-bg: #faece7;
+    --amber: #ba7517;
+    --amber-bg: #faeeda;
+    --blue: #185fa5;
+    --blue-bg: #e6f1fb;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --sidebar-w: 220px;
+    --header-h: 56px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--gray-50); color: var(--gray-900); display: flex; min-height: 100vh; font-size: 14px; }
+
+  /* Sidebar */
+  #sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy);
+    min-height: 100vh;
+    position: fixed;
+    top: 0; left: 0;
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+  .logo-area {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-icon svg { width: 22px; height: 22px; }
+  .logo-text { font-size: 20px; font-weight: 700; color: var(--gold-light); font-family: Georgia, serif; letter-spacing: -0.3px; }
+
+  nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+  .nav-section { padding: 8px 16px 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(255,255,255,0.3); }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    color: rgba(255,255,255,0.65);
+    cursor: pointer;
+    font-size: 13.5px;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: var(--white); }
+  .nav-item.active { background: rgba(212,160,23,0.12); color: var(--gold-light); border-left-color: var(--gold); }
+  .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  .nav-sub { padding-left: 12px; }
+  .nav-sub .nav-item { font-size: 13px; padding: 7px 16px 7px 40px; }
+
+  .sidebar-footer { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .user-pill { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--navy); }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; color: var(--white); font-weight: 500; }
+  .user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+  /* Main */
+  #main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  header {
+    height: var(--header-h);
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-100);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .page-title { font-size: 16px; font-weight: 600; color: var(--navy); flex: 1; }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--gray-200);
+    background: var(--white);
+    color: var(--gray-600);
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--gray-50); border-color: var(--gray-400); }
+  .btn-primary {
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+  }
+  .btn-primary:hover { background: var(--navy-light); }
+  .btn-gold {
+    background: var(--gold);
+    color: var(--navy);
+    border-color: var(--gold);
+    font-weight: 600;
+  }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn svg { width: 15px; height: 15px; }
+
+  #content { padding: 24px; flex: 1; }
+
+  /* Cards */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--gray-600); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+  .card-title svg { width: 15px; height: 15px; color: var(--gold); }
+
+  /* KPI grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .kpi {
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 16px;
+    border-top: 3px solid var(--gold);
+  }
+  .kpi-label { font-size: 11.5px; color: var(--gray-400); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+  .kpi-value { font-size: 26px; font-weight: 700; color: var(--navy); line-height: 1; }
+  .kpi-sub { font-size: 11.5px; color: var(--green); margin-top: 5px; font-weight: 500; }
+  .kpi-sub.down { color: var(--red); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11.5px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 12px; border-bottom: 1px solid var(--gray-100); text-align: left; background: var(--gray-50); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--gray-100); font-size: 13.5px; color: var(--gray-900); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--gray-50); }
+
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+  .badge-green { background: var(--green-bg); color: #085041; }
+  .badge-red { background: var(--red-bg); color: #993c1d; }
+  .badge-amber { background: var(--amber-bg); color: #633806; }
+  .badge-blue { background: var(--blue-bg); color: #0c447c; }
+  .badge-navy { background: rgba(26,39,64,0.1); color: var(--navy); }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.4px; }
+  input[type=text], input[type=email], input[type=tel], input[type=date], input[type=number], select, textarea {
+    padding: 8px 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: var(--gray-900);
+    background: var(--white);
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,160,23,0.1); }
+  textarea { resize: vertical; min-height: 80px; }
+  select { cursor: pointer; }
+
+  /* Page panels */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Charts (pure CSS/SVG) */
+  .chart-bar-wrap { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar { border-radius: 4px 4px 0 0; width: 100%; background: var(--gold); opacity: 0.8; transition: opacity 0.2s; }
+  .bar:hover { opacity: 1; }
+  .bar-label { font-size: 10px; color: var(--gray-400); }
+
+  /* Two-col layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--gray-100); margin-bottom: 20px; }
+  .tab { padding: 8px 18px; font-size: 13.5px; color: var(--gray-400); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+  .tab.active { color: var(--navy); border-bottom-color: var(--gold); }
+  .tab:hover:not(.active) { color: var(--gray-600); }
+
+  /* Search + filter bar */
+  .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .search-wrap { position: relative; flex: 1; max-width: 280px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--gray-400); }
+  .search-wrap input { padding-left: 32px; width: 100%; }
+
+  /* Progress bar */
+  .progress-wrap { background: var(--gray-100); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 4px; }
+
+  /* Fin cards */
+  .fin-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--gray-100); }
+  .fin-row:last-child { border-bottom: none; }
+  .fin-label { font-size: 13px; color: var(--gray-600); }
+  .fin-val { font-size: 13px; font-weight: 600; }
+  .fin-val.credit { color: var(--green); }
+  .fin-val.debit { color: var(--red); }
+
+  /* Toast notification */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--navy);
+    color: var(--white);
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 9999;
+    border-left: 4px solid var(--gold);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+  #toast.show { display: flex; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 0px; }
+    #sidebar { display: none; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Candidate card */
+  .candidate-card {
+    background: var(--white);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s;
+  }
+  .candidate-card:hover { border-color: var(--gold-border); }
+  .av { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: var(--gold-light); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .c-info { flex: 1; min-width: 0; }
+  .c-name { font-weight: 600; font-size: 13.5px; color: var(--navy); }
+  .c-sub { font-size: 12px; color: var(--gray-400); margin-top: 1px; }
+  .c-actions { display: flex; gap: 4px; }
+
+  /* Notification dot */
+  .notif-dot { width: 7px; height: 7px; background: var(--gold); border-radius: 50%; display: inline-block; margin-left: 4px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--gray-400); }
+  .empty svg { width: 40px; height: 40px; margin: 0 auto 10px; display: block; }
+  .empty p { font-size: 14px; }
+
+  /* Divider */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-size: 14px; font-weight: 600; color: var(--navy); }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside id="sidebar">
+  <div class="logo-area">
+    <div class="logo-icon">
+      <svg viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="11" cy="5" rx="3" ry="4" fill="#1a2740"/>
+        <ellipse cx="11" cy="9" rx="4.5" ry="3.5" fill="#1a2740"/>
+        <ellipse cx="11" cy="13" rx="5.5" ry="3" fill="#1a2740"/>
+        <ellipse cx="11" cy="17" rx="4" ry="2.5" fill="#1a2740"/>
+        <ellipse cx="11" cy="5" rx="2.5" ry="3.5" fill="none" stroke="#1a2740" stroke-width="1"/>
+        <!-- Honey drip shape -->
+        <path d="M8 4 Q11 1 14 4 Q15.5 7 14.5 10 Q13 14 11 16 Q9 14 7.5 10 Q6.5 7 8 4Z" fill="#1a2740"/>
+        <path d="M8.5 4.5 Q11 2 13.5 4.5 Q14.8 7.2 14 10 Q12.8 13.5 11 15 Q9.2 13.5 8 10 Q7.2 7.2 8.5 4.5Z" stroke="#ffffff" stroke-width="0.5" fill="none" opacity="0.3"/>
+      </svg>
+    </div>
+    <span class="logo-text">RHive</span>
+  </div>
+
+  <nav>
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" onclick="navigate('dashboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-section">Cadastros</div>
+    <div class="nav-item" onclick="navigate('clientes', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Clientes
+    </div>
+    <div class="nav-item" onclick="navigate('vagas', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      Vagas
+    </div>
+    <div class="nav-item" onclick="navigate('candidatos', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M3 21v-2a7 7 0 0 1 14 0v2"/><path d="M17 21v-2a4 4 0 0 1 4 4"/></svg>
+      Candidatos
+    </div>
+    <div class="nav-section">Financeiro</div>
+    <div class="nav-item" onclick="navigate('financeiro', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Contas a Pagar
+    </div>
+    <div class="nav-item" onclick="navigate('receber', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      Contas a Receber
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="avatar">AD</div>
+      <div class="user-info">
+        <div class="user-name">Admin</div>
+        <div class="user-role">Administrador</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main area -->
+<main id="main">
+  <header>
+    <div class="page-title" id="page-title">Dashboard</div>
+    <div class="header-actions">
+      <button class="btn" onclick="showToast('Notificações em breve')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-dot"></span>
+      </button>
+      <button class="btn btn-gold" id="btn-novo" onclick="handleNovo()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Novo
+      </button>
+    </div>
+  </header>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="p-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Clientes Ativos</div>
+          <div class="kpi-value" id="kpi-clientes">0</div>
+          <div class="kpi-sub">▲ +2 este mês</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Vagas Abertas</div>
+          <div class="kpi-value" id="kpi-vagas">0</div>
+          <div class="kpi-sub">▲ +1 este mês</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Candidatos</div>
+          <div class="kpi-value" id="kpi-candidatos">0</div>
+          <div class="kpi-sub down">▼ 3 aguardando</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Saldo Financeiro</div>
+          <div class="kpi-value" id="kpi-saldo" style="font-size:20px">R$ 0</div>
+          <div class="kpi-sub">▲ positivo</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Vagas por Status
+          </div>
+          <div class="chart-bar-wrap" id="chart-vagas">
+            <div class="bar-col"><div class="bar" style="height:70%; background:var(--green);"></div><div class="bar-label">Abertas</div></div>
+            <div class="bar-col"><div class="bar" style="height:40%; background:var(--gold);"></div><div class="bar-label">Em seleção</div></div>
+            <div class="bar-col"><div class="bar" style="height:55%; background:var(--blue);"></div><div class="bar-label">Encerradas</div></div>
+            <div class="bar-col"><div class="bar" style="height:20%; background:var(--gray-200);"></div><div class="bar-label">Canceladas</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            Fluxo Financeiro (6 meses)
+          </div>
+          <div class="chart-bar-wrap" id="chart-fin">
+            <div class="bar-col"><div class="bar" style="height:60%;"></div><div class="bar-label">Jan</div></div>
+            <div class="bar-col"><div class="bar" style="height:75%;"></div><div class="bar-label">Fev</div></div>
+            <div class="bar-col"><div class="bar" style="height:50%;"></div><div class="bar-label">Mar</div></div>
+            <div class="bar-col"><div class="bar" style="height:90%;"></div><div class="bar-label">Abr</div></div>
+            <div class="bar-col"><div class="bar" style="height:65%;"></div><div class="bar-label">Mai</div></div>
+            <div class="bar-col"><div class="bar" style="height:80%;"></div><div class="bar-label">Jun</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-head"><div class="section-title">Últimos Candidatos</div></div>
+          <div id="dash-candidatos-list">
+            <div class="empty"><p>Nenhum candidato cadastrado.</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-head"><div class="section-title">Próximos Vencimentos</div></div>
+          <div id="dash-venc-list">
+            <div class="empty"><p>Sem vencimentos próximos.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="page" id="p-clientes">
+      <div id="form-cliente" style="display:none">
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-head">
+            <div class="section-title">Novo Cliente</div>
+            <button class="btn" onclick="cancelarForm('cliente')">Cancelar</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:14px">
+            <div class="field">
+              <label>Razão Social *</label>
+              <input type="text" id="c-razao" placeholder="Nome da empresa">
+            </div>
+            <div class="field">
+              <label>CNPJ *</label>
+              <input type="text" id="c-cnpj" placeholder="00.000.000/0001-00">
+            </div>
+            <div class="field">
+              <label>Segmento</label>
+              <select id="c-seg">
+                <option value="">Selecione</option>
+                <option>Tecnologia</option>
+                <option>Saúde</option>
+                <option>Financeiro</option>
+                <option>Educação</option>
+                <option>Varejo</option>
+                <option>Indústria</option>
+                <option>Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Contato Principal</label>
+              <input type="text" id="c-contato" placeholder="Nome do responsável">
+            </div>
+            <div class="field">
+              <label>E-mail</label>
+              <input type="email" id="c-email" placeholder="email@empresa.com.br">
+            </div>
+            <div class="field">
+              <label>Telefone</label>
+              <input type="tel" id="c-tel" placeholder="(11) 99999-9999">
+            </div>
+            <div class="field field-full">
+              <label>Observações</label>
+              <textarea id="c-obs" placeholder="Informações adicionais sobre o cliente..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="cancelarForm('cliente')">Cancelar</button>
+            <button class="btn btn-gold" onclick="salvarCliente()">Salvar Cliente</button>
+          </div>
+        </div>
+      </div>
+      <div id="lista-clientes">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar clientes..." id="busca-cliente" oninput="renderClientes()">
+          </div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Empresa</th><th>CNPJ</th><th>Segmento</th><th>Contato</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tb-clientes">
+              <tr><td colspan="6" class="empty"><p>Nenhum cliente cadastrado. Clique em "Novo" para adicionar.</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VAGAS -->
+    <div class="page" id="p-vagas">
+      <div id="form-vaga" style="display:none">
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-head">
+            <div class="section-title">Nova Vaga</div>
+            <button class="btn" onclick="cancelarForm('vaga')">Cancelar</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:14px">
+            <div class="field">
+              <label>Título da Vaga *</label>
+              <input type="text" id="v-titulo" placeholder="Ex: Desenvolvedor Backend">
+            </div>
+            <div class="field">
+              <label>Cliente *</label>
+              <select id="v-cliente"><option value="">Selecione o cliente</option></select>
+            </div>
+            <div class="field">
+              <label>Área</label>
+              <select id="v-area">
+                <option value="">Selecione</option>
+                <option>Tecnologia</option>
+                <option>Comercial</option>
+                <option>Financeiro</option>
+                <option>RH</option>
+                <option>Operações</option>
+                <option>Marketing</option>
+                <option>Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Modelo de Trabalho</label>
+              <select id="v-modelo">
+                <option>Presencial</option>
+                <option>Híbrido</option>
+                <option>Remoto</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Faixa Salarial</label>
+              <input type="text" id="v-salario" placeholder="Ex: R$ 5.000 – R$ 8.000">
+            </div>
+            <div class="field">
+              <label>Data Limite</label>
+              <input type="date" id="v-data">
+            </div>
+            <div class="field field-full">
+              <label>Descrição da Vaga</label>
+              <textarea id="v-desc" placeholder="Responsabilidades, requisitos e benefícios..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="cancelarForm('vaga')">Cancelar</button>
+            <button class="btn btn-gold" onclick="salvarVaga()">Salvar Vaga</button>
+          </div>
+        </div>
+      </div>
+      <div id="lista-vagas">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar vagas..." id="busca-vaga" oninput="renderVagas()">
+          </div>
+          <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-vaga-status" onchange="renderVagas()">
+            <option value="">Todos os status</option>
+            <option>Aberta</option>
+            <option>Em Seleção</option>
+            <option>Encerrada</option>
+          </select>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Vaga</th><th>Cliente</th><th>Área</th><th>Modelo</th><th>Faixa Salarial</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tb-vagas">
+              <tr><td colspan="7" class="empty"><p>Nenhuma vaga cadastrada.</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANDIDATOS -->
+    <div class="page" id="p-candidatos">
+      <div id="form-candidato" style="display:none">
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-head">
+            <div class="section-title">Novo Candidato</div>
+            <button class="btn" onclick="cancelarForm('candidato')">Cancelar</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:14px">
+            <div class="field">
+              <label>Nome Completo *</label>
+              <input type="text" id="ca-nome" placeholder="Nome do candidato">
+            </div>
+            <div class="field">
+              <label>CPF</label>
+              <input type="text" id="ca-cpf" placeholder="000.000.000-00">
+            </div>
+            <div class="field">
+              <label>E-mail *</label>
+              <input type="email" id="ca-email" placeholder="candidato@email.com">
+            </div>
+            <div class="field">
+              <label>Telefone</label>
+              <input type="tel" id="ca-tel" placeholder="(11) 99999-9999">
+            </div>
+            <div class="field">
+              <label>Cargo Pretendido</label>
+              <input type="text" id="ca-cargo" placeholder="Ex: Analista de RH">
+            </div>
+            <div class="field">
+              <label>Vaga de Interesse</label>
+              <select id="ca-vaga"><option value="">Selecione uma vaga</option></select>
+            </div>
+            <div class="field">
+              <label>Nível</label>
+              <select id="ca-nivel">
+                <option>Júnior</option>
+                <option>Pleno</option>
+                <option>Sênior</option>
+                <option>Especialista</option>
+                <option>Gerente</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Pretensão Salarial</label>
+              <input type="text" id="ca-salario" placeholder="R$ 0.000">
+            </div>
+            <div class="field field-full">
+              <label>Resumo / Observações</label>
+              <textarea id="ca-obs" placeholder="Experiências, habilidades, observações do recrutador..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="cancelarForm('candidato')">Cancelar</button>
+            <button class="btn btn-gold" onclick="salvarCandidato()">Salvar Candidato</button>
+          </div>
+        </div>
+      </div>
+      <div id="lista-candidatos">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="Buscar candidatos..." id="busca-candidato" oninput="renderCandidatos()">
+          </div>
+          <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-ca-status" onchange="renderCandidatos()">
+            <option value="">Todos os status</option>
+            <option>Triagem</option>
+            <option>Entrevista</option>
+            <option>Aprovado</option>
+            <option>Reprovado</option>
+          </select>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Candidato</th><th>Cargo</th><th>Vaga</th><th>Nível</th><th>Pretensão</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="tb-candidatos">
+              <tr><td colspan="7" class="empty"><p>Nenhum candidato cadastrado.</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINANCEIRO - PAGAR -->
+    <div class="page" id="p-financeiro">
+      <div id="form-pagar" style="display:none">
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-head">
+            <div class="section-title">Nova Conta a Pagar</div>
+            <button class="btn" onclick="cancelarForm('pagar')">Cancelar</button>
+          </div>
+          <div class="form-grid-3" style="margin-bottom:14px">
+            <div class="field">
+              <label>Descrição *</label>
+              <input type="text" id="p-desc" placeholder="Ex: Aluguel do escritório">
+            </div>
+            <div class="field">
+              <label>Fornecedor</label>
+              <input type="text" id="p-forn" placeholder="Nome do fornecedor">
+            </div>
+            <div class="field">
+              <label>Categoria</label>
+              <select id="p-cat">
+                <option>Aluguel</option>
+                <option>Salários</option>
+                <option>Serviços</option>
+                <option>Impostos</option>
+                <option>Marketing</option>
+                <option>Tecnologia</option>
+                <option>Outros</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Valor *</label>
+              <input type="number" id="p-valor" placeholder="0,00">
+            </div>
+            <div class="field">
+              <label>Vencimento *</label>
+              <input type="date" id="p-venc">
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select id="p-status">
+                <option>Pendente</option>
+                <option>Pago</option>
+                <option>Vencido</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="cancelarForm('pagar')">Cancelar</button>
+            <button class="btn btn-gold" onclick="salvarPagar()">Salvar Conta</button>
+          </div>
+        </div>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px" id="kpi-pagar">
+        <div class="kpi" style="border-top-color:var(--red)"><div class="kpi-label">Total a Pagar</div><div class="kpi-value" id="kpi-p-total" style="font-size:20px">R$ 0,00</div></div>
+        <div class="kpi" style="border-top-color:var(--amber)"><div class="kpi-label">Pendentes</div><div class="kpi-value" id="kpi-p-pend">0</div></div>
+        <div class="kpi" style="border-top-color:var(--green)"><div class="kpi-label">Pagos</div><div class="kpi-value" id="kpi-p-pago">0</div></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Descrição</th><th>Fornecedor</th><th>Categoria</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="tb-pagar">
+            <tr><td colspan="7" class="empty"><p>Nenhuma conta cadastrada.</p></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FINANCEIRO - RECEBER -->
+    <div class="page" id="p-receber">
+      <div id="form-receber" style="display:none">
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-head">
+            <div class="section-title">Nova Conta a Receber</div>
+            <button class="btn" onclick="cancelarForm('receber')">Cancelar</button>
+          </div>
+          <div class="form-grid-3" style="margin-bottom:14px">
+            <div class="field">
+              <label>Descrição *</label>
+              <input type="text" id="r-desc" placeholder="Ex: Honorários – Empresa XYZ">
+            </div>
+            <div class="field">
+              <label>Cliente</label>
+              <select id="r-cliente"><option value="">Selecione o cliente</option></select>
+            </div>
+            <div class="field">
+              <label>Categoria</label>
+              <select id="r-cat">
+                <option>Honorários</option>
+                <option>Consultoria</option>
+                <option>Licença</option>
+                <option>Outros</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Valor *</label>
+              <input type="number" id="r-valor" placeholder="0,00">
+            </div>
+            <div class="field">
+              <label>Vencimento *</label>
+              <input type="date" id="r-venc">
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select id="r-status">
+                <option>Pendente</option>
+                <option>Recebido</option>
+                <option>Vencido</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="cancelarForm('receber')">Cancelar</button>
+            <button class="btn btn-gold" onclick="salvarReceber()">Salvar Conta</button>
+          </div>
+        </div>
+      </div>
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px">
+        <div class="kpi" style="border-top-color:var(--green)"><div class="kpi-label">Total a Receber</div><div class="kpi-value" id="kpi-r-total" style="font-size:20px">R$ 0,00</div></div>
+        <div class="kpi" style="border-top-color:var(--amber)"><div class="kpi-label">Pendentes</div><div class="kpi-value" id="kpi-r-pend">0</div></div>
+        <div class="kpi" style="border-top-color:var(--blue)"><div class="kpi-label">Recebidos</div><div class="kpi-value" id="kpi-r-rec">0</div></div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Descrição</th><th>Cliente</th><th>Categoria</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="tb-receber">
+            <tr><td colspan="7" class="empty"><p>Nenhuma conta cadastrada.</p></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<div id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+let state = {
+  clientes: [],
+  vagas: [],
+  candidatos: [],
+  pagar: [],
+  receber: []
+};
+
+let currentPage = 'dashboard';
+
+// ── Persist ────────────────────────────────────────────────────────────────────
+function save() { localStorage.setItem('rhive', JSON.stringify(state)); }
+function load() {
+  const d = localStorage.getItem('rhive');
+  if (d) state = JSON.parse(d);
+}
+
+// ── Navigate ───────────────────────────────────────────────────────────────────
+const pageTitles = { dashboard: 'Dashboard', clientes: 'Clientes', vagas: 'Vagas', candidatos: 'Candidatos', financeiro: 'Contas a Pagar', receber: 'Contas a Receber' };
+const novoLabels = { dashboard: null, clientes: 'Novo Cliente', vagas: 'Nova Vaga', candidatos: 'Novo Candidato', financeiro: 'Nova Conta', receber: 'Nova Conta' };
+
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('p-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('page-title').textContent = pageTitles[page] || page;
+  const lbl = novoLabels[page];
+  const btn = document.getElementById('btn-novo');
+  btn.style.display = lbl ? '' : 'none';
+  if (lbl) btn.querySelector('span') ? btn.lastChild.textContent = ' ' + lbl : null;
+  currentPage = page;
+  refreshAll();
+}
+
+function handleNovo() {
+  const map = { clientes: 'cliente', vagas: 'vaga', candidatos: 'candidato', financeiro: 'pagar', receber: 'receber' };
+  abrirForm(map[currentPage]);
+}
+
+// ── Forms ──────────────────────────────────────────────────────────────────────
+function abrirForm(tipo) {
+  if (tipo === 'vaga') populateClienteSelect();
+  if (tipo === 'receber') populateClienteSelectR();
+  if (tipo === 'candidato') populateVagaSelect();
+  document.getElementById('form-' + tipo).style.display = 'block';
+  document.getElementById('lista-' + (tipo === 'pagar' ? 'financeiro' : tipo + 's')).style.display = 'none';
+  window.scrollTo(0, 0);
+}
+
+function cancelarForm(tipo) {
+  document.getElementById('form-' + tipo).style.display = 'none';
+  const listId = tipo === 'pagar' ? 'lista-financeiro' : (tipo === 'receber' ? 'lista-receber' : 'lista-' + tipo + 's');
+  const el = document.getElementById(listId);
+  if (el) el.style.display = 'block';
+}
+
+function populateClienteSelect() {
+  const sel = document.getElementById('v-cliente');
+  sel.innerHTML = '<option value="">Selecione</option>' + state.clientes.map(c => `<option>${c.razao}</option>`).join('');
+}
+function populateClienteSelectR() {
+  const sel = document.getElementById('r-cliente');
+  sel.innerHTML = '<option value="">Selecione</option>' + state.clientes.map(c => `<option>${c.razao}</option>`).join('');
+}
+function populateVagaSelect() {
+  const sel = document.getElementById('ca-vaga');
+  sel.innerHTML = '<option value="">Selecione</option>' + state.vagas.map(v => `<option>${v.titulo}</option>`).join('');
+}
+
+// ── CRUD Helpers ───────────────────────────────────────────────────────────────
+const fmtBRL = v => 'R$ ' + parseFloat(v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+// Clientes
+function salvarCliente() {
+  const razao = document.getElementById('c-razao').value.trim();
+  if (!razao) return showToast('Preencha a Razão Social', true);
+  state.clientes.push({
+    id: Date.now(), razao, cnpj: g('c-cnpj'), seg: g('c-seg'),
+    contato: g('c-contato'), email: g('c-email'), tel: g('c-tel'), obs: g('c-obs'), status: 'Ativo'
+  });
+  save(); cancelarForm('cliente'); renderClientes(); refreshDash();
+  showToast('Cliente salvo com sucesso!');
+}
+
+function renderClientes() {
+  const q = (document.getElementById('busca-cliente').value || '').toLowerCase();
+  const rows = state.clientes.filter(c => !q || c.razao.toLowerCase().includes(q) || (c.cnpj||'').includes(q));
+  const tb = document.getElementById('tb-clientes');
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="6" class="empty"><p>Nenhum cliente encontrado.</p></td></tr>`; return; }
+  tb.innerHTML = rows.map(c => `<tr>
+    <td><strong style="color:var(--navy)">${c.razao}</strong><br><small style="color:var(--gray-400)">${c.email||''}</small></td>
+    <td>${c.cnpj||'—'}</td>
+    <td>${c.seg||'—'}</td>
+    <td>${c.contato||'—'}</td>
+    <td><span class="badge badge-green">Ativo</span></td>
+    <td><button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('clientes',${c.id})">Excluir</button></td>
+  </tr>`).join('');
+}
+
+// Vagas
+function salvarVaga() {
+  const titulo = g('v-titulo');
+  if (!titulo) return showToast('Preencha o título', true);
+  state.vagas.push({
+    id: Date.now(), titulo, cliente: g('v-cliente'), area: g('v-area'),
+    modelo: g('v-modelo'), salario: g('v-salario'), data: g('v-data'),
+    desc: g('v-desc'), status: 'Aberta'
+  });
+  save(); cancelarForm('vaga'); renderVagas(); refreshDash();
+  showToast('Vaga cadastrada!');
+}
+
+function renderVagas() {
+  const q = (document.getElementById('busca-vaga').value || '').toLowerCase();
+  const sf = document.getElementById('filtro-vaga-status').value;
+  let rows = state.vagas.filter(v => (!q || v.titulo.toLowerCase().includes(q)) && (!sf || v.status === sf));
+  const tb = document.getElementById('tb-vagas');
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="empty"><p>Nenhuma vaga encontrada.</p></td></tr>`; return; }
+  tb.innerHTML = rows.map(v => `<tr>
+    <td><strong style="color:var(--navy)">${v.titulo}</strong></td>
+    <td>${v.cliente||'—'}</td><td>${v.area||'—'}</td><td>${v.modelo||'—'}</td>
+    <td>${v.salario||'—'}</td>
+    <td><span class="badge ${v.status==='Aberta'?'badge-green':v.status==='Em Seleção'?'badge-amber':'badge-blue'}">${v.status}</span></td>
+    <td style="display:flex;gap:4px">
+      <button class="btn" style="padding:4px 8px;font-size:12px" onclick="toggleVagaStatus(${v.id})">Status</button>
+      <button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('vagas',${v.id})">Excluir</button>
+    </td>
+  </tr>`).join('');
+}
+
+function toggleVagaStatus(id) {
+  const v = state.vagas.find(x => x.id === id);
+  const cycle = ['Aberta', 'Em Seleção', 'Encerrada'];
+  v.status = cycle[(cycle.indexOf(v.status) + 1) % cycle.length];
+  save(); renderVagas(); refreshDash();
+}
+
+// Candidatos
+function salvarCandidato() {
+  const nome = g('ca-nome');
+  if (!nome) return showToast('Preencha o nome', true);
+  state.candidatos.push({
+    id: Date.now(), nome, cpf: g('ca-cpf'), email: g('ca-email'), tel: g('ca-tel'),
+    cargo: g('ca-cargo'), vaga: g('ca-vaga'), nivel: g('ca-nivel'),
+    salario: g('ca-salario'), obs: g('ca-obs'), status: 'Triagem'
+  });
+  save(); cancelarForm('candidato'); renderCandidatos(); refreshDash();
+  showToast('Candidato cadastrado!');
+}
+
+function renderCandidatos() {
+  const q = (document.getElementById('busca-candidato').value || '').toLowerCase();
+  const sf = document.getElementById('filtro-ca-status').value;
+  let rows = state.candidatos.filter(c => (!q || c.nome.toLowerCase().includes(q)) && (!sf || c.status === sf));
+  const tb = document.getElementById('tb-candidatos');
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="empty"><p>Nenhum candidato encontrado.</p></td></tr>`; return; }
+  tb.innerHTML = rows.map(c => `<tr>
+    <td>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="av" style="width:32px;height:32px;font-size:11px">${initials(c.nome)}</div>
+        <div><strong>${c.nome}</strong><br><small style="color:var(--gray-400)">${c.email||''}</small></div>
+      </div>
+    </td>
+    <td>${c.cargo||'—'}</td>
+    <td>${c.vaga||'—'}</td>
+    <td>${c.nivel||'—'}</td>
+    <td>${c.salario||'—'}</td>
+    <td><span class="badge ${badgeCa(c.status)}">${c.status}</span></td>
+    <td style="display:flex;gap:4px">
+      <button class="btn" style="padding:4px 8px;font-size:12px" onclick="toggleCaStatus(${c.id})">Avançar</button>
+      <button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('candidatos',${c.id})">Excluir</button>
+    </td>
+  </tr>`).join('');
+}
+
+function toggleCaStatus(id) {
+  const c = state.candidatos.find(x => x.id === id);
+  const cycle = ['Triagem', 'Entrevista', 'Aprovado', 'Reprovado'];
+  c.status = cycle[(cycle.indexOf(c.status) + 1) % cycle.length];
+  save(); renderCandidatos(); refreshDash();
+}
+
+function badgeCa(s) {
+  return { Triagem: 'badge-blue', Entrevista: 'badge-amber', Aprovado: 'badge-green', Reprovado: 'badge-red' }[s] || 'badge-navy';
+}
+
+// Contas a Pagar
+function salvarPagar() {
+  const desc = g('p-desc'); const valor = parseFloat(g('p-valor'));
+  if (!desc || !valor) return showToast('Preencha descrição e valor', true);
+  state.pagar.push({ id: Date.now(), desc, forn: g('p-forn'), cat: g('p-cat'), valor, venc: g('p-venc'), status: g('p-status') });
+  save(); cancelarForm('pagar'); renderPagar(); refreshDash();
+  showToast('Conta a pagar salva!');
+}
+
+function renderPagar() {
+  const rows = state.pagar;
+  const tb = document.getElementById('tb-pagar');
+  const total = rows.reduce((a, b) => a + b.valor, 0);
+  const pend = rows.filter(r => r.status === 'Pendente').length;
+  const pago = rows.filter(r => r.status === 'Pago').length;
+  document.getElementById('kpi-p-total').textContent = fmtBRL(total);
+  document.getElementById('kpi-p-pend').textContent = pend;
+  document.getElementById('kpi-p-pago').textContent = pago;
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="empty"><p>Nenhuma conta cadastrada.</p></td></tr>`; return; }
+  tb.innerHTML = rows.map(r => `<tr>
+    <td><strong>${r.desc}</strong></td><td>${r.forn||'—'}</td><td>${r.cat||'—'}</td>
+    <td style="color:var(--red);font-weight:600">${fmtBRL(r.valor)}</td>
+    <td>${r.venc||'—'}</td>
+    <td><span class="badge ${r.status==='Pago'?'badge-green':r.status==='Vencido'?'badge-red':'badge-amber'}">${r.status}</span></td>
+    <td><button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('pagar',${r.id})">Excluir</button></td>
+  </tr>`).join('');
+}
+
+// Contas a Receber
+function salvarReceber() {
+  const desc = g('r-desc'); const valor = parseFloat(g('r-valor'));
+  if (!desc || !valor) return showToast('Preencha descrição e valor', true);
+  state.receber.push({ id: Date.now(), desc, cliente: g('r-cliente'), cat: g('r-cat'), valor, venc: g('r-venc'), status: g('r-status') });
+  save(); cancelarForm('receber'); renderReceber(); refreshDash();
+  showToast('Conta a receber salva!');
+}
+
+function renderReceber() {
+  const rows = state.receber;
+  const tb = document.getElementById('tb-receber');
+  const total = rows.reduce((a, b) => a + b.valor, 0);
+  const pend = rows.filter(r => r.status === 'Pendente').length;
+  const rec = rows.filter(r => r.status === 'Recebido').length;
+  document.getElementById('kpi-r-total').textContent = fmtBRL(total);
+  document.getElementById('kpi-r-pend').textContent = pend;
+  document.getElementById('kpi-r-rec').textContent = rec;
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="empty"><p>Nenhuma conta cadastrada.</p></td></tr>`; return; }
+  tb.innerHTML = rows.map(r => `<tr>
+    <td><strong>${r.desc}</strong></td><td>${r.cliente||'—'}</td><td>${r.cat||'—'}</td>
+    <td style="color:var(--green);font-weight:600">${fmtBRL(r.valor)}</td>
+    <td>${r.venc||'—'}</td>
+    <td><span class="badge ${r.status==='Recebido'?'badge-green':r.status==='Vencido'?'badge-red':'badge-amber'}">${r.status}</span></td>
+    <td><button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('receber',${r.id})">Excluir</button></td>
+  </tr>`).join('');
+}
+
+// ── Dashboard refresh ──────────────────────────────────────────────────────────
+function refreshDash() {
+  document.getElementById('kpi-clientes').textContent = state.clientes.length;
+  document.getElementById('kpi-vagas').textContent = state.vagas.filter(v => v.status === 'Aberta').length;
+  document.getElementById('kpi-candidatos').textContent = state.candidatos.length;
+  const totalR = state.receber.reduce((a, b) => a + b.valor, 0);
+  const totalP = state.pagar.reduce((a, b) => a + b.valor, 0);
+  document.getElementById('kpi-saldo').textContent = fmtBRL(totalR - totalP);
+
+  // last 3 candidatos
+  const dc = document.getElementById('dash-candidatos-list');
+  const last = [...state.candidatos].reverse().slice(0, 4);
+  dc.innerHTML = last.length ? last.map(c => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--gray-100)">
+      <div class="av" style="width:32px;height:32px;font-size:11px">${initials(c.nome)}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500">${c.nome}</div><div style="font-size:11.5px;color:var(--gray-400)">${c.cargo||'—'}</div></div>
+      <span class="badge ${badgeCa(c.status)}" style="font-size:10.5px">${c.status}</span>
+    </div>`).join('') : '<div class="empty" style="padding:20px"><p>Nenhum candidato.</p></div>';
+
+  // next due pagar
+  const dv = document.getElementById('dash-venc-list');
+  const next = [...state.pagar].filter(p => p.venc && p.status === 'Pendente').sort((a,b)=>a.venc.localeCompare(b.venc)).slice(0,4);
+  dv.innerHTML = next.length ? next.map(p => `
+    <div class="fin-row">
+      <div><div class="fin-label" style="font-size:13px;font-weight:500;color:var(--gray-900)">${p.desc}</div><div style="font-size:11.5px;color:var(--gray-400)">${p.venc}</div></div>
+      <div class="fin-val debit">${fmtBRL(p.valor)}</div>
+    </div>`).join('') : '<div class="empty" style="padding:20px"><p>Sem vencimentos próximos.</p></div>';
+}
+
+function refreshAll() {
+  refreshDash();
+  renderClientes();
+  renderVagas();
+  renderCandidatos();
+  renderPagar();
+  renderReceber();
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────────
+function g(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function initials(name) { return name.split(' ').slice(0,2).map(n=>n[0]).join('').toUpperCase(); }
+function excluir(col, id) {
+  if (!confirm('Excluir este registro?')) return;
+  state[col] = state[col].filter(x => x.id !== id);
+  save(); refreshAll(); showToast('Registro excluído.');
+}
+
+let toastTimer;
+function showToast(msg, err) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.style.borderLeftColor = err ? 'var(--red)' : 'var(--gold)';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+load();
+refreshAll();
+document.getElementById('btn-novo').style.display = 'none'; // dashboard has no "novo"
+</script>
+</body>
+</html>
