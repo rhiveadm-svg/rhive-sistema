@@ -601,7 +601,7 @@ textarea{resize:vertical;min-height:80px;}
 //  GOOGLE OAUTH CONFIG
 //  Substitua pelo seu CLIENT_ID do Google Cloud Console
 // ══════════════════════════════════════════════════
-const GOOGLE_CLIENT_ID = 'SEU_CLIENT_ID_AQUI.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = '672730158596-6klavfqrqvgss0uj90lqutj8idt993kg.apps.googleusercontent.com';
 const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
 const DRIVE_FILE_NAME = 'rhive-dados.json';
 
@@ -636,12 +636,7 @@ function load() {
 function iniciarLogin() {
   setDriveStatus('connecting', 'Conectando ao Google...');
 
-  if (GOOGLE_CLIENT_ID === 'SEU_CLIENT_ID_AQUI.apps.googleusercontent.com') {
-    // Sem CLIENT_ID configurado: instrução amigável
-    alert('Para conectar ao Google Drive:\n\n1. Acesse console.cloud.google.com\n2. Crie um projeto e ative a API do Drive\n3. Gere um Client ID OAuth\n4. Substitua SEU_CLIENT_ID_AQUI no código\n\nPor enquanto, use "Entrar sem conectar".');
-    setDriveStatus('off', 'Client ID não configurado');
-    return;
-  }
+
 
   try {
     google.accounts.id.initialize({
