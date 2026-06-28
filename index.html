@@ -469,6 +469,7 @@ textarea{resize:vertical;min-height:80px;}
               <div class="field"><label>E-mail *</label><input type="email" id="ca-email"></div>
               <div class="field"><label>Telefone</label><input type="tel" id="ca-tel"></div>
               <div class="field"><label>Cargo Pretendido</label><input type="text" id="ca-cargo"></div>
+              <div class="field"><label>Cliente Vinculado</label><select id="ca-cliente"><option value="">Selecione o cliente</option></select></div>
               <div class="field"><label>Vaga de Interesse</label><select id="ca-vaga"><option value="">Selecione</option></select></div>
               <div class="field"><label>Nível</label><select id="ca-nivel"><option>Júnior</option><option>Pleno</option><option>Sênior</option><option>Especialista</option><option>Gerente</option></select></div>
               <div class="field"><label>Pretensão Salarial</label><input type="text" id="ca-salario"></div>
@@ -486,12 +487,15 @@ textarea{resize:vertical;min-height:80px;}
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input type="text" placeholder="Buscar candidatos..." id="busca-candidato" oninput="renderCandidatos()">
             </div>
+            <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-ca-cliente" onchange="renderCandidatos()">
+              <option value="">Todos os clientes</option>
+            </select>
             <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-ca-status" onchange="renderCandidatos()">
               <option value="">Todos os status</option><option>Triagem</option><option>Entrevista</option><option>Aprovado</option><option>Reprovado</option>
             </select>
           </div>
           <div class="card">
-            <table><thead><tr><th>Candidato</th><th>Cargo</th><th>Vaga</th><th>Nível</th><th>Pretensão</th><th>Status</th><th>Ações</th></tr></thead>
+            <table><thead><tr><th>Candidato</th><th>Cargo</th><th>Cliente</th><th>Vaga</th><th>Nível</th><th>Status</th><th>Ações</th></tr></thead>
             <tbody id="tb-candidatos"><tr><td colspan="7" class="empty"><p>Nenhum candidato cadastrado.</p></td></tr></tbody></table>
           </div>
         </div>
@@ -818,6 +822,7 @@ function populateClienteSelectR() {
 }
 function populateVagaSelect() {
   document.getElementById('ca-vaga').innerHTML = '<option value="">Selecione</option>'+state.vagas.map(v=>`<option>${v.titulo}</option>`).join('');
+  document.getElementById('ca-cliente').innerHTML = '<option value="">Selecione o cliente</option>'+state.clientes.map(c=>`<option>${c.razao}</option>`).join('');
 }
 
 // ══════════════════════════════════════════════════
@@ -883,19 +888,33 @@ function toggleVagaStatus(id) {
 function salvarCandidato() {
   const nome=g('ca-nome');
   if(!nome) return showToast('Preencha o nome',true);
-  state.candidatos.push({ id:Date.now(), nome, cpf:g('ca-cpf'), email:g('ca-email'), tel:g('ca-tel'), cargo:g('ca-cargo'), vaga:g('ca-vaga'), nivel:g('ca-nivel'), salario:g('ca-salario'), obs:g('ca-obs'), status:'Triagem' });
+  state.candidatos.push({ id:Date.now(), nome, cpf:g('ca-cpf'), email:g('ca-email'), tel:g('ca-tel'), cargo:g('ca-cargo'), cliente:g('ca-cliente'), vaga:g('ca-vaga'), nivel:g('ca-nivel'), salario:g('ca-salario'), obs:g('ca-obs'), status:'Triagem' });
   save(); cancelarForm('candidato'); renderCandidatos(); refreshDash(); showToast('Candidato cadastrado!');
 }
 
 function renderCandidatos() {
   const q=(document.getElementById('busca-candidato').value||'').toLowerCase();
   const sf=document.getElementById('filtro-ca-status').value;
-  const rows=state.candidatos.filter(c=>(!q||c.nome.toLowerCase().includes(q))&&(!sf||c.status===sf));
+  const fc=document.getElementById('filtro-ca-cliente').value;
+
+  // populate cliente filter
+  const sel=document.getElementById('filtro-ca-cliente');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todos os clientes</option>'+state.clientes.map(c=>`<option ${c.razao===cur?'selected':''}>${c.razao}</option>`).join('');
+
+  const rows=state.candidatos.filter(c=>
+    (!q||c.nome.toLowerCase().includes(q)||(c.cliente||'').toLowerCase().includes(q))&&
+    (!sf||c.status===sf)&&
+    (!fc||c.cliente===fc)
+  );
   const tb=document.getElementById('tb-candidatos');
   if(!rows.length){tb.innerHTML=`<tr><td colspan="7" class="empty"><p>Nenhum candidato encontrado.</p></td></tr>`;return;}
   tb.innerHTML=rows.map(c=>`<tr>
     <td><div style="display:flex;align-items:center;gap:8px"><div class="av" style="width:32px;height:32px;font-size:11px">${initials(c.nome)}</div><div><strong>${c.nome}</strong><br><small style="color:var(--gray-400)">${c.email||''}</small></div></div></td>
-    <td>${c.cargo||'—'}</td><td>${c.vaga||'—'}</td><td>${c.nivel||'—'}</td><td>${c.salario||'—'}</td>
+    <td>${c.cargo||'—'}</td>
+    <td>${c.cliente?`<span class="badge badge-navy">${c.cliente}</span>`:'—'}</td>
+    <td>${c.vaga||'—'}</td>
+    <td>${c.nivel||'—'}</td>
     <td><span class="badge ${badgeCa(c.status)}">${c.status}</span></td>
     <td style="display:flex;gap:4px">
       <button class="btn" style="padding:4px 8px;font-size:12px" onclick="toggleCaStatus(${c.id})">Avançar</button>
