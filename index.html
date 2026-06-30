@@ -541,7 +541,7 @@ textarea{resize:vertical;min-height:80px;}
             <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-p-tipo" onchange="renderPagar()"><option value="">Todos os tipos</option><option>Avulsa</option><option>Parcelada</option><option>Recorrente</option></select>
             <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-p-status" onchange="renderPagar()"><option value="">Todos os status</option><option>Pendente</option><option>Pago</option><option>Vencido</option></select>
           </div>
-          <table><thead><tr><th>Descrição</th><th>Fornecedor</th><th>Tipo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead>
+          <table><thead><tr><th>Descrição</th><th>Fornecedor</th><th>Tipo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ação</th><th>Excluir</th></tr></thead>
           <tbody id="tb-pagar"><tr><td colspan="7" class="empty"><p>Nenhuma conta cadastrada.</p></td></tr></tbody></table>
         </div>
       </div>
@@ -586,7 +586,7 @@ textarea{resize:vertical;min-height:80px;}
             <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-r-tipo" onchange="renderReceber()"><option value="">Todos os tipos</option><option>Avulsa</option><option>Parcelada</option><option>Recorrente</option></select>
             <select style="padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;font-size:13px" id="filtro-r-status" onchange="renderReceber()"><option value="">Todos os status</option><option>Pendente</option><option>Recebido</option><option>Vencido</option></select>
           </div>
-          <table><thead><tr><th>Descrição</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead>
+          <table><thead><tr><th>Descrição</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ação</th><th>Excluir</th></tr></thead>
           <tbody id="tb-receber"><tr><td colspan="7" class="empty"><p>Nenhuma conta cadastrada.</p></td></tr></tbody></table>
         </div>
       </div>
@@ -602,28 +602,30 @@ textarea{resize:vertical;min-height:80px;}
 
 <script>
 // ══════════════════════════════════════════════════
-//  GOOGLE OAUTH CONFIG
-//  Substitua pelo seu CLIENT_ID do Google Cloud Console
+//  CONFIG
 // ══════════════════════════════════════════════════
 const GOOGLE_CLIENT_ID = '672730158596-6klavfqrqvgss0uj90lqutj8idt993kg.apps.googleusercontent.com';
-const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
-const DRIVE_FILE_NAME = 'rhive-dados.json';
+const GOOGLE_API_KEY   = 'AIzaSyDxTcv930PZk4XQjJbxVNrETS2LuDyNDEw';
+const DRIVE_SCOPE      = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_FILE_NAME  = 'rhive-dados.json';
 
 let driveConnected = false;
-let driveFileId = null;
-let currentUser = null;
-let tokenClient = null;
+let driveFileId    = null;
+let accessToken    = null;
+let currentUser    = null;
+let tokenClient    = null;
+let gapiReady      = false;
 
 // ══════════════════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════════════════
 let state = { clientes:[], vagas:[], candidatos:[], pagar:[], receber:[] };
 let currentPage = 'dashboard';
-let tipoPagar = 'avulsa';
+let tipoPagar   = 'avulsa';
 let tipoReceber = 'avulsa';
 
 // ══════════════════════════════════════════════════
-//  PERSIST (localStorage)
+//  PERSIST
 // ══════════════════════════════════════════════════
 function save() {
   localStorage.setItem('rhive', JSON.stringify(state));
@@ -631,47 +633,58 @@ function save() {
 }
 function load() {
   const d = localStorage.getItem('rhive');
-  if (d) state = JSON.parse(d);
+  if (d) try { state = JSON.parse(d); } catch(e){}
 }
 
 // ══════════════════════════════════════════════════
-//  LOGIN / AUTH
+//  INIT GAPI
+// ══════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  gapi.load('client', async () => {
+    await gapi.client.init({
+      apiKey: GOOGLE_API_KEY,
+      discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']
+    });
+    gapiReady = true;
+  });
+});
+
+// ══════════════════════════════════════════════════
+//  LOGIN
 // ══════════════════════════════════════════════════
 function iniciarLogin() {
   setDriveStatus('connecting', 'Conectando ao Google...');
-
-
-
   try {
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleGoogleCredential
-    });
-
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
-      scope: DRIVE_SCOPES,
-      callback: handleDriveToken
-    });
+      scope: 'openid profile email ' + DRIVE_SCOPE,
+      callback: async (resp) => {
+        if (resp.error) { entrarSemGoogle(); return; }
+        accessToken = resp.access_token;
+        gapi.client.setToken({ access_token: accessToken });
 
-    google.accounts.id.prompt();
+        // Buscar info do usuário
+        try {
+          const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: 'Bearer ' + accessToken }
+          });
+          const u = await r.json();
+          currentUser = { name: u.name||u.email, email: u.email, picture: u.picture||'' };
+        } catch(e) {
+          currentUser = { name: 'Usuário Google', email: '', picture: '' };
+        }
+
+        driveConnected = true;
+        setDriveStatus('connected', 'Google Drive conectado');
+        abrirApp(true);
+        await carregarDoDrive();
+      }
+    });
+    tokenClient.requestAccessToken({ prompt: 'consent' });
   } catch(e) {
+    console.error(e);
     entrarSemGoogle();
   }
-}
-
-function handleGoogleCredential(response) {
-  const payload = JSON.parse(atob(response.credential.split('.')[1]));
-  currentUser = { name: payload.name, email: payload.email, picture: payload.picture };
-  tokenClient.requestAccessToken();
-}
-
-function handleDriveToken(tokenResponse) {
-  if (tokenResponse.error) { entrarSemGoogle(); return; }
-  driveConnected = true;
-  setDriveStatus('connected', 'Google Drive conectado');
-  abrirApp(true);
-  carregarDoDrive();
 }
 
 function entrarSemGoogle() {
@@ -683,10 +696,8 @@ function entrarSemGoogle() {
 
 function abrirApp(comDrive) {
   document.getElementById('login-screen').style.display = 'none';
-  const app = document.getElementById('app');
-  app.classList.add('show');
+  document.getElementById('app').classList.add('show');
 
-  // User info sidebar
   const wrap = document.getElementById('user-avatar-wrap');
   if (currentUser.picture) {
     wrap.innerHTML = `<img src="${currentUser.picture}" class="avatar-img" alt="avatar"/>`;
@@ -707,72 +718,118 @@ function abrirApp(comDrive) {
 }
 
 function logout() {
-  if (driveConnected) google.accounts.id.disableAutoSelect();
+  if (accessToken) google.accounts.oauth2.revoke(accessToken);
   document.getElementById('app').classList.remove('show');
   document.getElementById('login-screen').style.display = 'flex';
-  driveConnected = false;
-  currentUser = null;
+  driveConnected = false; accessToken = null; currentUser = null; driveFileId = null;
+  document.getElementById('drive-banner').classList.remove('show');
   setDriveStatus('off', 'Não conectado ao Google Drive');
 }
 
 function setDriveStatus(st, txt) {
-  const dot = document.getElementById('drive-dot');
   document.getElementById('drive-status-text').textContent = txt;
+  const dot = document.getElementById('drive-dot');
   dot.className = 'drive-dot' + (st==='connected'?' connected':st==='connecting'?' connecting':'');
 }
 
 // ══════════════════════════════════════════════════
-//  GOOGLE DRIVE SYNC
+//  DRIVE SYNC — via fetch REST API (multipart)
 // ══════════════════════════════════════════════════
-let driveSaveTimer = null;
-function scheduleDriveSave() {
-  clearTimeout(driveSaveTimer);
-  driveSaveTimer = setTimeout(salvarNoDrive, 3000);
+async function buscarFileId() {
+  const r = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=name='${DRIVE_FILE_NAME}'+and+trashed=false&fields=files(id,name)&spaces=drive`,
+    { headers: { Authorization: 'Bearer ' + accessToken } }
+  );
+  const d = await r.json();
+  return (d.files && d.files.length > 0) ? d.files[0].id : null;
 }
 
 async function carregarDoDrive() {
+  if (!driveConnected || !accessToken) return;
   try {
-    const list = await gapi.client.drive.files.list({
-      spaces:'appDataFolder', q:`name='${DRIVE_FILE_NAME}'`, fields:'files(id,name)'
-    });
-    if (list.result.files.length > 0) {
-      driveFileId = list.result.files[0].id;
-      const file = await gapi.client.drive.files.get({ fileId:driveFileId, alt:'media' });
-      state = JSON.parse(file.body);
+    setDriveStatus('connecting', 'Carregando dados do Drive...');
+    driveFileId = await buscarFileId();
+
+    if (driveFileId) {
+      const r = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,
+        { headers: { Authorization: 'Bearer ' + accessToken } }
+      );
+      const dados = await r.json();
+      state = dados;
       localStorage.setItem('rhive', JSON.stringify(state));
       refreshAll();
-      showToast('Dados carregados do Google Drive!');
+      setDriveStatus('connected', 'Google Drive conectado');
+      showToast('✓ Dados carregados do Google Drive!');
+    } else {
+      // Primeiro acesso: salva dados locais no Drive
+      await salvarNoDrive();
+      setDriveStatus('connected', 'Google Drive conectado');
+      showToast('✓ Drive conectado — dados sincronizados!');
     }
-  } catch(e) { console.log('Drive load:', e); }
+  } catch(e) {
+    console.error('Erro ao carregar Drive:', e);
+    setDriveStatus('connected', 'Drive: erro ao carregar');
+    showToast('Erro ao carregar Drive. Usando dados locais.', true);
+  }
+}
+
+let driveSaveTimer = null;
+function scheduleDriveSave() {
+  clearTimeout(driveSaveTimer);
+  driveSaveTimer = setTimeout(salvarNoDrive, 2000);
 }
 
 async function salvarNoDrive() {
-  if (!driveConnected) return;
+  if (!driveConnected || !accessToken) return;
   const content = JSON.stringify(state);
-  const metadata = { name: DRIVE_FILE_NAME, parents: ['appDataFolder'] };
+  const boundary = 'rhive_boundary_x7k2';
+  const body = [
+    `--${boundary}`,
+    'Content-Type: application/json; charset=UTF-8',
+    '',
+    JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json' }),
+    `--${boundary}`,
+    'Content-Type: application/json',
+    '',
+    content,
+    `--${boundary}--`
+  ].join('\r\n');
+
   try {
     if (driveFileId) {
-      await gapi.client.drive.files.update({ fileId:driveFileId, uploadType:'multipart', resource:metadata, media:{ mimeType:'application/json', body:content } });
+      // Atualizar arquivo existente
+      await fetch(
+        `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+          body: content
+        }
+      );
     } else {
-      const res = await gapi.client.drive.files.create({ uploadType:'multipart', resource:metadata, media:{ mimeType:'application/json', body:content }, fields:'id' });
-      driveFileId = res.result.id;
+      // Criar novo arquivo
+      const r = await fetch(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + accessToken,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        }
+      );
+      const d = await r.json();
+      driveFileId = d.id;
     }
-  } catch(e) { console.log('Drive save:', e); }
+  } catch(e) { console.error('Erro ao salvar Drive:', e); }
 }
 
 function sincronizarDrive() {
   if (!driveConnected) { showToast('Conecte ao Google Drive primeiro', true); return; }
-  salvarNoDrive().then(() => showToast('Dados sincronizados com o Drive!'));
+  carregarDoDrive();
 }
-
-// Init gapi
-window.addEventListener('load', () => {
-  if (typeof gapi !== 'undefined') {
-    gapi.load('client', () => {
-      gapi.client.init({ discoveryDocs:['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'] });
-    });
-  }
-});
 
 // ══════════════════════════════════════════════════
 //  NAVIGATION
@@ -1009,21 +1066,56 @@ function renderPagar(){
   document.getElementById('kpi-p-total').textContent=fmtBRL(total);
   document.getElementById('kpi-p-pend').textContent=pend;
   document.getElementById('kpi-p-pago').textContent=pago;
-  if(!rows.length){tb.innerHTML=`<tr><td colspan="7" class="empty"><p>Nenhuma conta encontrada.</p></td></tr>`;return;}
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="8" class="empty"><p>Nenhuma conta encontrada.</p></td></tr>`;return;}
   tb.innerHTML=rows.map(r=>`<tr>
     <td><strong>${r.desc}</strong>${r.parcela?`<br><small style="color:var(--gray-400)">Parcela ${r.parcela}</small>`:''}</td>
     <td>${r.forn||'—'}</td><td>${badgeTipo(r.tipo)}</td>
     <td style="color:var(--red);font-weight:600">${fmtBRL(r.valor)}</td>
     <td>${r.venc?fmtData(r.venc):'—'}</td>
-    <td><span class="badge ${r.status==='Pago'?'badge-green':r.status==='Vencido'?'badge-red':'badge-amber'}" style="cursor:pointer" onclick="toggleStatusPagar(${r.id})">${r.status}</span></td>
-    <td>${r.grupoId?`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluirGrupo('pagar',${r.grupoId})">Excluir grupo</button>`:`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('pagar',${r.id})">Excluir</button>`}</td>
+    <td><span class="badge ${r.status==='Pago'?'badge-green':r.status==='Vencido'?'badge-red':'badge-amber'}">${r.status}</span></td>
+    <td>
+      ${r.status!=='Pago'
+        ? `<button onclick="marcarPago(${r.id})" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:#1d9e75;color:#fff">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><polyline points="20 6 9 17 4 12"/></svg>
+            Pagar
+           </button>`
+        : `<button onclick="marcarPendentePagar(${r.id})" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--gray-200);background:var(--white);color:var(--gray-600)">
+            Desfazer
+           </button>`
+      }
+    </td>
+    <td>
+      ${r.grupoId
+        ?`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluirGrupo('pagar',${r.grupoId})">Excluir grupo</button>`
+        :`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('pagar',${r.id})">Excluir</button>`
+      }
+    </td>
   </tr>`).join('');
 }
 
+function marcarPago(id){
+  const r=state.pagar.find(x=>x.id===id);
+  r.status='Pago'; r.dataPagamento=new Date().toISOString().split('T')[0];
+  save();renderPagar();refreshDash();showToast('Marcado como Pago ✓');
+}
+function marcarPendentePagar(id){
+  const r=state.pagar.find(x=>x.id===id);
+  r.status='Pendente'; delete r.dataPagamento;
+  save();renderPagar();refreshDash();showToast('Voltou para Pendente');
+}
 function toggleStatusPagar(id){const r=state.pagar.find(x=>x.id===id);const c=['Pendente','Pago','Vencido'];r.status=c[(c.indexOf(r.status)+1)%c.length];save();renderPagar();refreshDash();}
 
-// ══════════════════════════════════════════════════
-//  CRUD — RECEBER
+function marcarRecebido(id){
+  const r=state.receber.find(x=>x.id===id);
+  r.status='Recebido'; r.dataRecebimento=new Date().toISOString().split('T')[0];
+  save();renderReceber();refreshDash();showToast('Marcado como Recebido ✓');
+}
+function marcarPendenteReceber(id){
+  const r=state.receber.find(x=>x.id===id);
+  r.status='Pendente'; delete r.dataRecebimento;
+  save();renderReceber();refreshDash();showToast('Voltou para Pendente');
+}
+function toggleStatusReceber(id){const r=state.receber.find(x=>x.id===id);const c=['Pendente','Recebido','Vencido'];r.status=c[(c.indexOf(r.status)+1)%c.length];save();renderReceber();refreshDash();}
 // ══════════════════════════════════════════════════
 function salvarReceber(){
   const desc=g('r-desc');const valor=parseFloat(document.getElementById('r-valor').value);
@@ -1050,14 +1142,30 @@ function renderReceber(){
   document.getElementById('kpi-r-total').textContent=fmtBRL(total);
   document.getElementById('kpi-r-pend').textContent=pend;
   document.getElementById('kpi-r-rec').textContent=rec;
-  if(!rows.length){tb.innerHTML=`<tr><td colspan="7" class="empty"><p>Nenhuma conta encontrada.</p></td></tr>`;return;}
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="8" class="empty"><p>Nenhuma conta encontrada.</p></td></tr>`;return;}
   tb.innerHTML=rows.map(r=>`<tr>
     <td><strong>${r.desc}</strong>${r.parcela?`<br><small style="color:var(--gray-400)">Parcela ${r.parcela}</small>`:''}</td>
     <td>${r.cliente||'—'}</td><td>${badgeTipo(r.tipo)}</td>
     <td style="color:var(--green);font-weight:600">${fmtBRL(r.valor)}</td>
     <td>${r.venc?fmtData(r.venc):'—'}</td>
-    <td><span class="badge ${r.status==='Recebido'?'badge-green':r.status==='Vencido'?'badge-red':'badge-amber'}" style="cursor:pointer" onclick="toggleStatusReceber(${r.id})">${r.status}</span></td>
-    <td>${r.grupoId?`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluirGrupo('receber',${r.grupoId})">Excluir grupo</button>`:`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('receber',${r.id})">Excluir</button>`}</td>
+    <td><span class="badge ${r.status==='Recebido'?'badge-green':r.status==='Vencido'?'badge-red':'badge-amber'}">${r.status}</span></td>
+    <td>
+      ${r.status!=='Recebido'
+        ? `<button onclick="marcarRecebido(${r.id})" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:#185fa5;color:#fff">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><polyline points="20 6 9 17 4 12"/></svg>
+            Recebido
+           </button>`
+        : `<button onclick="marcarPendenteReceber(${r.id})" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--gray-200);background:var(--white);color:var(--gray-600)">
+            Desfazer
+           </button>`
+      }
+    </td>
+    <td>
+      ${r.grupoId
+        ?`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluirGrupo('receber',${r.grupoId})">Excluir grupo</button>`
+        :`<button class="btn" style="padding:4px 8px;font-size:12px" onclick="excluir('receber',${r.id})">Excluir</button>`
+      }
+    </td>
   </tr>`).join('');
 }
 
